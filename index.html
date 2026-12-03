@@ -1,0 +1,537 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Document Desk • PDF Manager</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#172c38;background:#f3f5f4;font:15px/1.5 "DM Sans",system-ui,sans-serif}header{background:#143d3d;color:white;padding:16px max(5vw,20px);display:flex;align-items:center;gap:12px}.mark{background:#b6e5c9;color:#153e38;border-radius:9px;padding:5px 9px;font-size:19px;font-weight:bold}header strong{font-size:21px}header small{margin-left:auto;overflow-wrap:anywhere}main{max-width:1020px;margin:36px auto;padding:0 18px}section,details{background:white;border:1px solid #d8e1dc;border-radius:14px;padding:20px;margin:14px 0}#login{max-width:440px;margin:6vh auto 24px}#setup{max-width:700px;margin:20px auto}h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(25px,4vw,36px);letter-spacing:-.04em}h2{font-size:20px}small,.muted{color:#536864}header small{color:#def1e5}button,.button{font:inherit;font-weight:600;background:#edf4ef;color:#164941;border:1px solid #ccdad1;border-radius:8px;padding:8px 13px;cursor:pointer;text-decoration:none;display:inline-block}button.primary{background:#186451;color:white;border-color:#186451}button.danger{color:#9e3037;background:#fff3f2}button:disabled{opacity:.5;cursor:wait}input:not([type=checkbox]){font:inherit;padding:9px 12px;border:1px solid #bacbc2;border-radius:7px;width:100%;background:white;color:#172c38}label{display:block;margin:8px 0}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #008976;outline-offset:2px}.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.row>h2{margin:0 auto 0 0}.spread{justify-content:space-between}.stack{display:grid;gap:8px}.file{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid #e2e9e4}.file .meta{min-width:120px;flex:1;overflow-wrap:anywhere}.pdf{padding:7px;background:#fff0e9;color:#904325;font-size:11px;font-weight:800;border-radius:6px}summary{font-weight:650;cursor:pointer}#msg:not(:empty){position:sticky;top:8px;z-index:5;color:#174035;background:#e5f5eb;border:1px solid #a7cbb6;padding:10px 14px;border-radius:8px;white-space:pre-line}#msg.error{background:#fff2ed;color:#892e18;border-color:#ebc3b5}[hidden]{display:none!important}.note{font-size:13px;color:#536864}.rule{height:1px;background:#dbe4de;margin:15px 0}code{overflow-wrap:anywhere}@media(max-width:580px){main{margin:18px auto}section,details{padding:15px}.file{flex-wrap:wrap}.file .row{width:100%}header{flex-wrap:wrap}header small{font-size:11px}}
+select{font:inherit;max-width:100%;padding:7px;border:1px solid #bacbc2;border-radius:7px;background:white;color:#172c38}</style></head><body><header><span class="mark" aria-hidden="true">▤</span><strong>Document Desk</strong><small id="who"></small><button id="out" hidden>Sign out</button></header><main>
+<div role="status" aria-live="polite" id="msg"></div>
+<section id="login"><h1>Sign in</h1><p class="muted">Use the email your administrator added.</p><div class="stack"><button id="google" class="primary">Continue with Google</button></div><div class="rule"></div>
+<form id="loginForm"><label>Email<input id="email" type="email" list="recent" autocomplete="username" required></label><datalist id="recent"></datalist><label>Password<input id="password" type="password" autocomplete="current-password" required></label><div class="row"><button type="submit">Sign in</button><button type="button" id="reset">Forgot password?</button></div></form></section>
+<div id="app" hidden><h1>Dealer documents</h1><section><h2 id="folderTitle">Dealer Code</h2><label id="switchDealer" hidden>View dealer <select id="dealerSelect"></select></label></section>
+<section><div class="row"><h2>PDF files</h2><button id="refresh">Refresh</button><button id="upload" class="primary">Choose PDFs</button><input hidden type="file" multiple accept="application/pdf,.pdf" id="files"></div><p class="note">The selected Transaction Type determines the folder for each PDF · Up to 3 MB each</p><div id="pending" hidden><h3>Selected PDFs</h3><label>Apply type to all <select id="batchType"></select></label><div id="queue"></div><p><button id="submitFiles" class="primary">Upload selected PDFs</button> <button id="cancelFiles">Cancel</button></p></div><label>Filter by transaction type <select id="filterType"></select></label><label>Search files<input id="search" type="search" placeholder="Filename, customer, invoice or frame"></label><div id="list"></div><button type="button" id="moreFiles" hidden>Show more PDFs</button></section>
+<details id="account"><summary>Account password</summary><form id="linkForm"><label>New password<input id="newpass" type="password" minlength="8" autocomplete="new-password" required></label><button>Create password for my email</button></form><p id="linked" hidden>Email and password sign-in is enabled. Use Forgot password on the sign-in screen to reset it.</p></details>
+<section id="admin" hidden><h2>Manage users</h2><details id="commonSettings"><summary>Admin Drive · main folder</summary><label>Main Google Drive folder URL<input id="commonUrl" type="url" placeholder="https://drive.google.com/drive/folders/…"></label><button type="button" id="saveCommon">Save main folder</button><p class="note">All Admin Drive accounts use this folder. Transaction folders are created on upload.</p></details><form id="memberForm"><label>User email<input id="member" type="email" required placeholder="employee@example.com"></label><label>Dealer Code<input id="code" list="dealerList" placeholder="UP060002" maxlength="40"></label><datalist id="dealerList"></datalist><div id="permissions" class="row"></div><label><input type="checkbox" id="active" checked> Account active</label><button class="primary">Save user access</button> <button type="button" id="clear">New user</button></form><div class="rule"></div><div id="members"></div><details><summary>Rename Dealer Code in Drive and app</summary><label>Existing dealer<select id="renameSource"></select></label><label>New Dealer Code<input id="newCode" maxlength="40"></label><button type="button" id="renameDealer">Rename dealer for all its users</button></details></section></div>
+<details id="setup" hidden><summary>Deployment setup</summary><ol><li>Create a Firebase Spark web app with a locked Realtime Database. Enable Google and Email/Password in Authentication, then add your site hostname under Authorized domains.</li><li>Publish the rules below for a dedicated database. For an existing database merge only the documentManager subtree. Parent rules must restrict access.</li><li>Fill APP_CONFIG in this HTML with the public Firebase config, database URL, deployed Apps Script /exec URL. Host the HTML on HTTPS.</li><li>Sign in once as the owner. Copy your UID from Firebase Authentication and set documentManager/admins/YOUR_UID to boolean true in RTDB. Reload and add employees by email.</li></ol><a class="button" download="database.rules.json" id="rulesDownload">Download Firebase rules</a><h3>Admin Drive setup</h3><p>Deploy the included Apps Script as the folder owner, then set adminDriveScriptURL in APP_CONFIG. Follow SETUP.txt in the download.</p><a class="button" download="admin-drive-setup.zip" href="data:application/zip;base64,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">Download Admin Drive setup</a></details></main>
+<script>
+const APP_CONFIG = {
+ firebase: {apiKey:"", authDomain:"", projectId:"", databaseURL:"", appId:"", messagingSenderId:""},
+ adminDriveScriptURL:""
+};
+const $=id=>document.getElementById(id);
+$('rulesDownload').href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify({"rules": {".read": false, ".write": false, "documentManager": {"admins": {"$uid": {".read": "auth != null && auth.uid === $uid && auth.token.email_verified === true"}}, "members": {".read": "auth != null && auth.token.email_verified === true && root.child('documentManager/admins').child(auth.uid).val() === true", "$key": {".read": "auth != null && auth.token.email_verified === true && data.child('email').isString() && data.child('email').val() === auth.token.email.toLowerCase()", ".write": "auth != null && auth.token.email_verified === true && root.child('documentManager/admins').child(auth.uid).val() === true"}}}}},null,2));
+const notice=(message='',error=false)=>{ $('msg').textContent=message; $('msg').className=error?'error':''; };
+const state={user:null,session:null,token:'',docs:[],loaded:false,members:[]};
+let auth,fb,locked=false;
+function showError(e){notice(e.message||String(e),true)}
+async function run(task){if(locked)return;locked=true;document.body.setAttribute('aria-busy','true');try{notice();await task()}catch(e){showError(e)}finally{locked=false;document.body.removeAttribute('aria-busy')}}
+const on=(id,fn)=>$(id).addEventListener('click',()=>run(fn));
+const form=(id,fn)=>$(id).addEventListener('submit',e=>{e.preventDefault();run(fn)});
+function needAuth(){if(!auth)throw Error('Your administrator needs to complete app setup before sign-in.')}
+async function database(path, value) {
+ const user=auth.currentUser;
+ if(!user || !user.emailVerified) throw Error('Sign in with your verified Google email.');
+ const url=new URL(APP_CONFIG.firebase.databaseURL.replace(/\/$/,'')+'/documentManager/'+path+'.json');
+ url.searchParams.set('auth',await user.getIdToken());
+ const response=await fetch(url,{method:value===undefined?'GET':'PUT',cache:'no-store',body:value===undefined?undefined:JSON.stringify(value)});
+ if(!response.ok)throw Error(response.status===401||response.status===403?'Access denied. Ask the administrator to enable your email.':'Firebase request failed. Check your connection.');
+ return response.json();
+}
+async function memberKey(email) {
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(email.toLowerCase()));
+ return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+}
+const transactionTypes=['Billing','Service Bill','Warranty Bill','EW','Tax Invoice','Accessories Invoice','Insurance Invoice','Parts Invoice','Insurance New','Insurance Old','Other'];
+function validType(value){
+ if(!transactionTypes.includes(value))throw Error('Select a transaction type for each PDF.');
+ return value;
+}
+function typeMenu(select,placeholder){
+ select.replaceChildren(new Option(placeholder,''),...transactionTypes.map(t=>new Option(t,t)));
+}
+let bridgePromise;
+function ownerBridge(){
+ if(bridgePromise)return bridgePromise;
+ const url=new URL(APP_CONFIG.adminDriveScriptURL||'https://invalid.example');
+ if(url.origin!=='https://script.google.com'||!/^\/macros\/s\/[-\w]+\/exec$/.test(url.pathname))
+   throw Error('Admin Drive needs the owner’s deployed Apps Script URL. See Deployment setup.');
+ const nonce=crypto.randomUUID();
+ url.searchParams.set('desk',nonce);
+ const frame=document.createElement('iframe');
+ frame.title='Admin Drive connection';frame.hidden=true;
+ bridgePromise=new Promise((resolve,reject)=>{
+   let remote,origin;
+   const calls=new Map();
+   const startup=setTimeout(()=>{
+     window.removeEventListener('message',receive);frame.remove();bridgePromise=null;
+     reject(Error('Admin Drive did not connect. Check the deployment access, APP_ORIGIN and /exec URL.'));
+   },35000);
+   function receive(event){
+     const msg=event.data;
+     if(!msg||msg.nonce!==nonce||!/^https:\/\/[a-z0-9.-]+\.googleusercontent\.com$/.test(event.origin))return;
+     if(!remote&&msg.kind==='ready'){
+       clearTimeout(startup);remote=event.source;origin=event.origin;
+       resolve(request=>new Promise((ok,fail)=>{
+         const id=crypto.randomUUID();
+         const timer=setTimeout(()=>{calls.delete(id);fail(Error('Drive response timed out. Refresh the list before retrying.'))},150000);
+         calls.set(id,{ok,fail,timer});
+         remote.postMessage({kind:'call',id,nonce,request},origin);
+       }));
+     }else if(msg.kind==='result'&&event.source===remote&&event.origin===origin&&calls.has(msg.id)){
+       const entry=calls.get(msg.id);calls.delete(msg.id);clearTimeout(entry.timer);
+       if(msg.error)entry.fail(Error(msg.error));else entry.ok(msg.result);
+     }
+   }
+   window.addEventListener('message',receive);frame.src=url.href;document.body.append(frame);
+ });
+ return bridgePromise;
+}
+async function ownerDrive(action,data={}){
+ const send=await ownerBridge();
+ const {file,...args}=data;
+ if(file){
+   args.bytes=await new Promise((ok,fail)=>{
+     const reader=new FileReader();reader.onload=()=>ok(reader.result.split(',')[1]);
+     reader.onerror=()=>fail(Error('Unable to read PDF.'));reader.readAsDataURL(file);
+   });
+ }
+ const result=await send({...args,action,folderId:state.session?.folder?.id||'',token:await auth.currentUser.getIdToken()});
+ if(action==='download')return new Blob([Uint8Array.from(atob(result.bytes),c=>c.charCodeAt(0))],{type:'application/pdf'});
+ return result;
+}
+const drive=ownerDrive;
+function saved(){try{return JSON.parse(localStorage.getItem('desk-emails')||'[]')}catch{return []}}
+function remember(email){const addresses=[email,...saved().filter(x=>x!==email)].slice(0,6);try{localStorage.setItem('desk-emails',JSON.stringify(addresses))}catch{}recent()}
+function recent(){$('recent').replaceChildren(...saved().map(e=>new Option(e,e)))}
+recent();
+function provider(){const p=new fb.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});return p}
+on('google',async()=>{needAuth();await fb.signInWithPopup(auth,provider())});
+form('loginForm',async()=>{needAuth();await fb.signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);$('password').value=''});
+on('reset',async()=>{needAuth();if(!$('email').reportValidity())return;await fb.sendPasswordResetEmail(auth,$('email').value.trim());notice('If this email is registered, check its inbox for a password reset link.')});
+on('out',async()=>{await fb.signOut(auth)});
+form('linkForm',async()=>{const password=$('newpass').value;await fb.reauthenticateWithPopup(state.user,provider());await fb.linkWithCredential(state.user,fb.EmailAuthProvider.credential(state.user.email,password));$('newpass').value='';account();notice('Password created. You can now sign in with this email and password.')});
+function account(){const linked=state.user.providerData.some(p=>p.providerId==='password');$('linked').hidden=!linked;$('linkForm').hidden=linked}
+function resetView(){resetList();editMember();clearQueue();$('commonUrl').value='';$('filterType').value='';$('setup').hidden=true;$('app').hidden=true;$('admin').hidden=true;$('login').hidden=false;$('out').hidden=true;$('who').textContent='';Object.assign(state,{token:'',session:null,docs:[],loaded:false,members:[]});for(const id of ['list','members'])$(id).replaceChildren();for(const id of ['search','newpass','password','member'])$(id).value='';notice()}
+async function sessionChanged(user){
+ resetView();state.user=user;if(!user)return;
+ $('who').textContent=user.email;$('out').hidden=false;$('login').hidden=true;
+ try{
+  const session=await ownerDrive('session');if(state.user!==user)return;
+  state.session=session;$('setup').hidden=!session.admin;$('setup').open=false;$('admin').hidden=!session.admin;$('app').hidden=false;
+  remember(user.email);account();folderUI();render();
+  if(session.admin)await reloadAdmin();else if(session.rights.read)await loadDocs();
+ }catch(e){if(state.user===user)showError(e)}
+}
+function folderUI(){
+ const s=state.session;$('folderTitle').textContent=s.folder?'Dealer · '+s.folder.name:'Select or create a dealer in Manage users';
+ $('switchDealer').hidden=!s.admin;$('upload').hidden=!s.rights.create;$('refresh').hidden=!s.rights.read;
+}
+const folderId=raw=>{let u;try{u=new URL(raw)}catch{}const id=u?.hostname==='drive.google.com' && u.protocol==='https:' && (u.pathname.match(/\/folders\/([\w-]+)\/?$/)?.[1] || (u.pathname==='/open'&&u.searchParams.get('id')));if(!id||!/^[-\w]+$/.test(id))throw Error('Paste a Google Drive folder URL.');return id};
+let listVersion=0,nextPage='',pendingPage=null,visibleCount=50,searchTimer;
+function resetList(){
+ ++listVersion;nextPage='';pendingPage=null;visibleCount=50;clearTimeout(searchTimer);
+ state.docs=[];state.loaded=false;$('moreFiles').hidden=true;
+}
+function appendPage(result){
+ const known=new Set(state.docs.map(f=>f.id));
+ for(const f of result.files||[])if(!known.has(f.id)){known.add(f.id);state.docs.push(f)}
+ nextPage=result.nextPageToken||'';state.loaded=true;
+}
+function nextListPage(first=false){
+ if(pendingPage)return pendingPage;
+ if(!first&&!nextPage)return Promise.resolve();
+ const version=listVersion;
+ const work=drive('list',{page:nextPage}).then(result=>{
+   if(version===listVersion){appendPage(result);render()}
+ }).finally(()=>{if(version===listVersion)pendingPage=null});
+ pendingPage=work;return work;
+}
+async function loadDocs(){
+ if(!state.session?.rights.read||!state.session.folder)return;
+ resetList();render();await nextListPage(true);scheduleSearch();
+}
+function scheduleSearch(){
+ clearTimeout(searchTimer);
+ if(!$('search').value.trim()&&!$('filterType').value)return;
+ const version=listVersion;
+ searchTimer=setTimeout(async()=>{
+   try{
+     while(version===listVersion && nextPage && ($('search').value.trim()||$('filterType').value))await nextListPage();
+   }catch(e){if(version===listVersion)showError(e)}
+ },250);
+}
+function refilter(){visibleCount=50;render();scheduleSearch()}
+on('moreFiles',async()=>{visibleCount+=50;if(nextPage&&state.docs.length<visibleCount)await nextListPage();render()});
+function mergeChanged(file){
+ if(!state.session?.rights.read)return;
+ state.docs=[file,...state.docs.filter(f=>f.id!==file.id)];render();
+}
+function textEl(tag,value,cls){const el=document.createElement(tag);el.textContent=value;if(cls)el.className=cls;return el}
+function button(label,fn,cls){const b=textEl('button',label,cls);b.type='button';b.onclick=()=>run(fn);return b}
+function render(){const list=$('list');list.replaceChildren();if(!state.session?.rights.read){list.textContent='File list access is disabled.';return}const q=$('search').value.toLowerCase();const type=$('filterType').value;const matches=state.docs.filter(f=>[f.name,...Object.values(detailsOf(f))].join(' ').toLowerCase().includes(q)&&(!type||(f.appProperties?.transactionType||'Unclassified')===type));$('moreFiles').hidden=!(matches.length>visibleCount||nextPage);if(!matches.length){list.textContent=!state.loaded?(state.session.folder?'Loading PDFs…':'Select a dealer to load PDFs.'):nextPage?'Searching more PDFs…':q||type?'No matching PDFs.':'No PDFs uploaded here yet.';return}
+for(const f of matches.slice(0,visibleCount)){const row=textEl('div','','file'),meta=textEl('div','','meta'),actions=textEl('div','','row');meta.append(textEl('strong',f.name),document.createElement('br'),textEl('small',(Number(f.size)/1024).toFixed(0)+' KB · '+new Date(f.modifiedTime).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})));const details=Object.entries(detailsOf(f)).filter(([k,v])=>detailLabels[k]&&v).map(([k,v])=>detailLabels[k]+' · '+v);if(details.length)meta.append(document.createElement('br'),textEl('small',details.join('  |  ')));const typeSelect=document.createElement('select');
+typeMenu(typeSelect,'Unclassified');typeSelect.options[0].disabled=true;
+const currentType=f.appProperties?.transactionType||'';
+if(currentType&&!transactionTypes.includes(currentType))typeSelect.add(new Option(currentType,currentType));
+typeSelect.value=currentType;typeSelect.disabled=!state.session.rights.update;
+typeSelect.setAttribute('aria-label','Transaction type for '+f.name);
+typeSelect.onchange=()=>{const chosen=typeSelect.value;typeSelect.value=currentType;run(async()=>{await drive('setType',{id:f.id,transactionType:chosen});f.appProperties={...f.appProperties,transactionType:chosen};render();notice('Transaction type saved.');})};
+row.append(textEl('span','PDF','pdf'),meta,typeSelect,actions);actions.append(button('Download',async()=>{const blob=await drive('download',{id:f.id});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}));if(state.session.rights.update)actions.append(button('Rename',async()=>{const name=prompt('New PDF filename',f.name)?.trim();if(name && name!==f.name){mergeChanged({...f,...await drive('rename',{id:f.id,name})});notice('PDF renamed.')}}));if(state.session.rights.delete)actions.append(button('Delete',async()=>{if(confirm('Move “'+f.name+'” to your Drive trash?')){await drive('trash',{id:f.id});state.docs=state.docs.filter(row=>row.id!==f.id);render();notice('PDF moved to Drive trash.')}},'danger'));list.append(row)}}
+$('search').oninput=refilter;on('refresh',loadDocs);
+on('upload',async()=>{if(!state.session.folder)throw Error('Select a Dealer Code first.');$('files').click()});
+let billPdfLibrary;
+      async function loadBillPdfLibrary() {
+        if (!billPdfLibrary) {
+          billPdfLibrary = Promise.race([
+            import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs').then(lib => {
+              lib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
+              return lib;
+            }),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('PDF reader could not load. Enter details manually.')), 25000))
+          ]).catch(error => { billPdfLibrary = null; throw error; });
+        }
+        return billPdfLibrary;
+      }
+      // Reconstruct visual lines, keeping both columns ordered left-to-right.
+      function billTextLines(items) {
+        const lines = [];
+        for (const item of items.filter(i => typeof i.str === 'string' && i.str.trim()).sort((a,b) => b.transform[5]-a.transform[5] || a.transform[4]-b.transform[4])) {
+          const y = item.transform[5];
+          let line = lines.find(l => Math.abs(l.y-y) <= 2.5);
+          if (!line) { line = {y, items:[]}; lines.push(line); }
+          line.items.push(item);
+        }
+        return lines.sort((a,b)=>b.y-a.y).map(line => {
+          const parts = line.items.sort((a,b)=>a.transform[4]-b.transform[4]);
+          return parts.map((item,i) => {
+            const prev = parts[i-1];
+            const gap = prev ? item.transform[4] - (prev.transform[4] + (prev.width || 0)) : 0;
+            return (i && gap > 1 ? ' ' : '') + item.str;
+          }).join('').replace(/\s+/g,' ').trim();
+        });
+      }
+      function parseBillLines(lines) {
+        const invoices = [], names = [];
+        for (let i=0; i<lines.length; i++) {
+          const line = lines[i].replace(/\u00a0/g,' ');
+          // Never use Reference Invoice Number as the bill number.
+          const clean = line.replace(/Reference\s+Invoice\s+(?:Number|No\.?)\s*[:\-]*\s*\S+/ig, '');
+          const inv = clean.match(/\bInvoice\s*(?:Number|No\.?)\s*[:\-]*\s*([A-Z0-9][A-Z0-9/\-]{4,})/i);
+          if (inv && /\d/.test(inv[1])) invoices.push(inv[1]);
+          for (const match of line.matchAll(/Customer\s*Name\s*[:\-]*\s*(.*?)(?=Customer\s*Name\s*[:\-]|$)/ig)) {
+            let name = match[1].split(/\b(?:S\s*\/\s*O|D\s*\/\s*O|W\s*\/\s*O|C\s*\/\s*O)\b|\b(?:Address|Legal\s*Name|Pin\s*Code|Phone|GSTIN|State|Email)\s*:/i)[0];
+            name = name.replace(/[.\s\-:]+$/g,'').trim();
+            if (name && /[a-z]/i.test(name) && name.length <= 120) names.push(name);
+          }
+        }
+        const unique = values => [...new Map(values.map(v=>[v.toUpperCase(),v])).values()];
+        const invs = unique(invoices), customers = unique(names);
+        return {invoice: invs.length === 1 ? invs[0] : '', customer: customers.length === 1 ? customers[0] : '', ambiguous: invs.length > 1 || customers.length > 1};
+      }
+      function parseEWItems(items, taxInvoice = false, shipTo = false) {
+        const lines = billTextLines(items);
+        let invoiceResult = parseBillLines(lines);
+        if (taxInvoice) {
+          const references = [];
+          for (const line of lines) {
+            for (const match of line.matchAll(/Reference\s*Invoice\s*(?:Number|No\.?)\s*[:\-]*\s*([A-Z0-9][A-Z0-9/\-]{4,})/ig)) {
+              if (/\d/.test(match[1])) references.push(match[1]);
+            }
+          }
+          const uniqueReferences = [...new Map(references.map(value=>[value.toUpperCase(),value])).values()];
+          invoiceResult = {invoice:uniqueReferences.length===1?uniqueReferences[0]:'', ambiguous:uniqueReferences.length>1};
+        }
+        // EW uses Billed To; Taxinvoice uses the middle Place of Supply column.
+        const rows = [];
+        items.filter(item => typeof item.str === 'string' && item.str.trim()).forEach(item => {
+          let row = rows.find(r => Math.abs(r.y - item.transform[5]) <= 2.5);
+          if (!row) { row = {y:item.transform[5], items:[]}; rows.push(row); }
+          row.items.push(item);
+        });
+        const anchors = [];
+        rows.forEach(row => {
+          const spans = []; let text = '';
+          row.items.sort((a,b)=>a.transform[4]-b.transform[4]).forEach(item => {
+            if (text) text += ' ';
+            spans.push({start:text.length, end:text.length+item.str.length, item});
+            text += item.str;
+          });
+          for (const match of text.matchAll(/Ship\s*To\s*\(\s*Place\s*of\s*Delivery\s*\)|Legal\s*Name\s*:|Bill(?:ed)?\s*To\b\s*:?|Place\s*of\s*Supply/ig)) {
+            const span = spans.find(p=>match.index >= p.start && match.index < p.end);
+            if (!span) continue;
+            const x = span.item.transform[4] + (span.item.width || 0) * (match.index-span.start) / Math.max(1,span.item.str.length);
+            anchors.push({kind:/^Ship/i.test(match[0])?'ship':/^Legal/i.test(match[0])?'legal':/Bill/i.test(match[0])?'billed':'supply',x,y:row.y});
+          }
+        });
+        const names = [];
+        for (const anchor of anchors.filter(a=>a.kind===(shipTo?'ship':taxInvoice?'supply':'billed'))) {
+          const right = anchors.filter(a=>a.kind===(taxInvoice?'billed':'supply') && a.x>anchor.x && Math.abs(a.y-anchor.y)<30).sort((a,b)=>a.x-b.x)[0];
+          let left = anchor.x;
+          if (shipTo) {
+            // Ship To headings are centered; use the Legal Name label as the column edge.
+            const candidates = anchors.filter(a=>a.kind==='legal' && a.y<anchor.y-2.5 && a.y>=anchor.y-75);
+            if (!candidates.length) continue;
+            const firstY = Math.max(...candidates.map(a=>a.y));
+            const legal = candidates.filter(a=>Math.abs(a.y-firstY)<=2.5 && a.x<=anchor.x+3).sort((a,b)=>b.x-a.x)[0];
+            if (!legal) continue;
+            const pageXs = items.filter(item=>item.transform && item.str?.trim()).map(item=>item.transform[4]);
+            const rightColumnMinimum = Math.min(...pageXs) + (Math.max(...pageXs)-Math.min(...pageXs))*0.35;
+            if (legal.x < rightColumnMinimum) continue;
+            left = legal.x;
+          }
+          const column = items.filter(item=>item.transform && item.transform[4]>=left-3 && (!right || item.transform[4]<right.x-3) && item.transform[5]<=anchor.y+2.5 && item.transform[5]>=anchor.y-75);
+          for (const line of billTextLines(column)) {
+            const text = shipTo ? line.replace(/^Ship\s*To\s*\(\s*Place\s*of\s*Delivery\s*\)\s*:?\s*/i,'') : taxInvoice ? line.replace(/^Place\s*of\s*Supply\s*:?\s*/i,'') : line.replace(/^Billed\s*To\s*:\s*/i,'');
+            if (/^Address\s*:/i.test(text)) break;
+            const match = text.match((taxInvoice || shipTo) ? /^Legal\s*Name\s*:\s*(.*)/i : /^Name\s*:\s*(.*)/i);
+            if (!match) continue;
+            let name = match[1].split(/\b(?:Legal\s*Name|Dealer\s*Name|Name|Address|Pin\s*Code|Phone|GSTIN|State|Email)\s*:|\b(?:S|D|W|C)\s*\/\s*O\b/i)[0].replace(/[.\s\-:]+$/g,'').trim();
+            if (shipTo) name = match[1].split('**')[0].split(/\b(?:Dealer\s*Name|Name|Address)\s*:/i)[0].trim();
+            if (name && /[a-z]/i.test(name) && name.length<=120) names.push(name);
+            break;
+          }
+        }
+        const unique = [...new Map(names.map(name=>[name.toUpperCase(),name])).values()];
+        return {invoice:invoiceResult.invoice, customer:unique.length===1?unique[0]:'', ambiguous:invoiceResult.ambiguous || unique.length>1};
+      }
+      function parseInsuranceLines(lines) {
+        const start = lines.findIndex(line => /Insured\s*(?:&|and)\s*Vehicle\s*Details/i.test(line));
+        if (start < 0) return {customer:'', invoice:'', ambiguous:false};
+        const names = [], chassis = [];
+        for (let i=start+1; i<lines.length; i++) {
+          const line = lines[i].trim();
+          if (/^(?:Previous\s*Policy|Policy\s*Details|Premium\s*Details|Coverage\s*Details|Limits\s*of\s*Liability)/i.test(line)) break;
+          const nameMatch = line.match(/^Name\s*of\s*(?:the\s*)?Insured\s*[:\-]?\s*(.*)$/i);
+          if (nameMatch) {
+            let name = nameMatch[1].trim();
+            if (!name && lines[i+1] && !/^(?:Period|Vehicle|RTO|Engine|Chassis|Current|Address|Policy)\b/i.test(lines[i+1])) name = lines[i+1].trim();
+            name = name.split(/\bPeriod\s*of\s*Insurance\b/i)[0].replace(/[.\s]+$/g,'').trim();
+            if (name && /[a-z]/i.test(name) && name.length<=120) names.push(name);
+          }
+          const chassisMatch = line.match(/^Chassis\s*(?:No\.?|Number)\s*[:\-]?\s*(.*)$/i);
+          if (chassisMatch) {
+            let value = chassisMatch[1].trim() || (lines[i+1] || '').trim();
+            value = value.replace(/\s+/g,'').toUpperCase();
+            if (/^[A-HJ-NPR-Z0-9]{17}$/.test(value)) chassis.push(value);
+            break;
+          }
+        }
+        const unique = values => [...new Map(values.map(value=>[value.toUpperCase(),value])).values()];
+        const customers = unique(names), frames = unique(chassis);
+        return {customer:customers.length===1?customers[0]:'', invoice:frames.length===1?frames[0]:'', ambiguous:customers.length>1 || frames.length>1};
+      }
+      function parseBillHiddenFields(lines, items = []) {
+        const frames = [], hypos = [], dates = [];
+        for (const line of lines) {
+          for (const match of line.matchAll(/\bFrame\s*(?:No\.?|Number)\s*[:\-]*\s*([A-Z0-9]{17})(?![A-Z0-9])/ig)) frames.push(match[1].toUpperCase());
+          const hypo = line.match(/\bHypothecation\s*With\s*[:\-]*\s*(.*)/i);
+          if (hypo) {
+            const value = hypo[1].split(/\b(?:Invoice\s*(?:Number|No\.?|Date)|Frame\s*(?:No\.?|Number)|Engine\s*(?:No\.?|Number)|Customer\s*Name|Model|Variant|Colour|Color|Booking\s*No\.?|Payment\s*(?:Mode|Terms)|Finance\s*Amount|Credit\s*Note|E-Way\s*Bill[^:]*|COD|Corporate\s*Name)\s*[:\-]/i)[0].trim();
+            if (value && value.length<=200) hypos.push(value);
+          }
+          const clean = line.replace(/Reference\s*Invoice\s*Date\s*[:\-]*\s*\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4}/ig, '');
+          for (const match of clean.matchAll(/\bInvoice\s*Date\s*[:\-]*\s*(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/ig)) {
+            const d=Number(match[1]),m=Number(match[2]),y=Number(match[3]), date=new Date(Date.UTC(y,m-1,d));
+            if (date.getUTCFullYear()===y && date.getUTCMonth()===m-1 && date.getUTCDate()===d) dates.push(`${String(d).padStart(2,'0')}/${String(m).padStart(2,'0')}/${y}`);
+          }
+        }
+        // A table heading can sit above (and centered over) the frame value.
+        for (const header of items.filter(item => /^Frame\s*(?:No\.?|Number)\s*:?[\s]*$/i.test(item.str || ''))) {
+          const x = header.transform[4], y = header.transform[5];
+          const center = x + (header.width || 0)/2;
+          const neighbors = items.filter(item => item !== header && item.str?.trim() && Math.abs(item.transform[5]-y)<=2.5);
+          const left = neighbors.filter(item=>item.transform[4]+(item.width||0)/2<center).sort((a,b)=>b.transform[4]-a.transform[4])[0];
+          const right = neighbors.filter(item=>item.transform[4]+(item.width||0)/2>center).sort((a,b)=>a.transform[4]-b.transform[4])[0];
+          const minX = left ? (left.transform[4]+(left.width||0)/2+center)/2 : x-35;
+          const maxX = right ? (right.transform[4]+(right.width||0)/2+center)/2 : x+(header.width||0)+50;
+          const maxDepth = Math.max(45, (header.height || 7)*12);
+          const nextSection = items.filter(item=>/^Description\b/i.test(item.str || '') && item.transform[5]<y).sort((a,b)=>b.transform[5]-a.transform[5])[0];
+          const bottom = Math.max(y-maxDepth, nextSection ? nextSection.transform[5]+2.5 : -Infinity);
+          const column = items.filter(item=>{
+            const cx=item.transform[4]+(item.width||0)/2;
+            return cx>minX && cx<maxX && item.transform[5]<y-2.5 && item.transform[5]>bottom;
+          });
+          for (const text of billTextLines(column)) {
+            const value=text.replace(/\s+/g,'').toUpperCase();
+            if (/^[A-Z0-9]{17}$/.test(value)) frames.push(value);
+          }
+        }
+        const single = values => { const unique=[...new Map(values.map(v=>[v.toUpperCase(),v])).values()]; return unique.length===1?unique[0]:''; };
+        return {frameNo:single(frames), hypothecation:single(hypos), invoiceDate:single(dates)};
+      }
+const detailLabels={customer:'Customer / party',invoice:'Invoice number',invoiceDate:'Invoice date',amount:'Total amount',frameNo:'Frame / chassis',hypothecation:'Hypothecation'};
+function detailsOf(f){try{const d=JSON.parse(f.description||'{}');return d.deskVersion===1?d.fields||{}:{}}catch{return {}}}
+function guessType(lines){
+ const title=lines.slice(0,14).join(' ');
+ const patterns=[['EW',/\bextended warranty\b/i],['Service Bill',/\bservice (?:bill|invoice)\b/i],['Warranty Bill',/\bwarranty (?:bill|invoice)\b/i],['Parts Invoice',/\b(?:spare )?parts invoice\b/i],['Accessories Invoice',/\b(?:accessories|accessory|acc) invoice\b/i],['Insurance Invoice',/\binsurance invoice\b/i],['Insurance New',/\b(?:new insurance policy|insurance new)\b/i],['Insurance Old',/\b(?:insurance renewal|insurance old)\b/i]];
+ const hits=patterns.filter(([,r])=>r.test(title)).map(([k])=>k);
+ if(hits.length===1)return hits[0];if(hits.length)return '';
+ if(lines.some(l=>/reference\s*invoice\s*(?:no|number)/i.test(l))&&/place of supply/i.test(lines.join(' ')))return 'Tax Invoice';
+ if(parseBillLines(lines).customer&&lines.some(l=>/\b(?:frame\s*(?:no|number)|hypothecation with)\b/i.test(l)))return 'Billing';
+ return '';
+}
+function parsePage(items){
+ const lines=billTextLines(items),base=parseBillLines(lines),hidden=parseBillHiddenFields(lines,items);
+ const sums=new Set();
+ for(const line of lines){const m=line.match(/\b(?:grand total|invoice total|total invoice (?:value|amount)|total amount payable|net payable|net amount payable)\s*[:=\-]?\s*(?:INR|Rs\.?|₹)?\s*([\d,]+(?:\.\d{1,2})?)(?:\s*\/-)?\s*$/i);if(m)sums.add(m[1].replace(/,/g,''))}
+ const amount=sums.size===1?[...sums][0]:'';
+ const tax=parseEWItems(items,true),ew=parseEWItems(items),ship=parseEWItems(items,false,true),ins=parseInsuranceLines(lines);
+ const pack=(r,extra={})=>({customer:r.customer,invoice:r.invoice,invoiceDate:hidden.invoiceDate,amount,...extra,ambiguous:r.ambiguous});
+ const general=pack(base);
+ return {guess:guessType(lines),text:lines.length,results:{Billing:pack(base,hidden),EW:pack(ew,{frameNo:hidden.frameNo}),'Tax Invoice':pack(tax),'Accessories Invoice':pack(ship),'Insurance Invoice':pack(ship),'Parts Invoice':pack(ship),'Insurance New':pack(ins,{invoice:'',frameNo:ins.invoice}),'Insurance Old':pack(ins,{invoice:'',frameNo:ins.invoice}),'Service Bill':general,'Warranty Bill':general,Other:general}};
+}
+function resolveDetails(item){
+ const fields={};let conflict=false;
+ for(const key of Object.keys(detailLabels)){
+   const values=new Map();
+   for(const page of item.pages||[]){const r=page.results[item.type];if(!r)continue;
+     if(r.ambiguous&&(key==='invoice'||key==='customer'))conflict=true;
+     const v=r[key];if(v)values.set(v.toUpperCase(),v);
+   }
+   if(values.size===1)fields[key]=[...values.values()][0];else if(values.size>1)conflict=true;
+ }
+ item.details=fields;item.conflict=conflict;
+}
+let reading=false;
+async function readQueue(){
+ if(reading)return;reading=true;
+ try{let item;
+ while((item=pendingFiles.find(i=>i.status==='waiting'))){
+   item.status='reading';drawQueue();let task,timer;
+   try{
+     if(item.file.size>3145728)throw Error('Maximum file size is 3 MB.');
+     if(await item.file.slice(0,5).text()!=='%PDF-')throw Error('Invalid PDF.');
+     const lib=await loadBillPdfLibrary();
+     if(!pendingFiles.includes(item))continue;
+     task=lib.getDocument({data:new Uint8Array(await item.file.arrayBuffer()),isEvalSupported:false});
+     task.onPassword=()=>{task.destroy().catch(()=>{})};
+     await Promise.race([(async()=>{
+       const pdf=await task.promise;
+       for(let n=1;n<=pdf.numPages;n++){
+         if(!pendingFiles.includes(item))return;
+         const page=await pdf.getPage(n);
+         try{const content=await page.getTextContent();item.pages.push(parsePage(content.items))}finally{page.cleanup()}
+       }
+     })(),new Promise((_,reject)=>timer=setTimeout(()=>reject(Error('PDF reading timed out.')),30000))]);
+     const guesses=new Set(item.pages.map(p=>p.guess).filter(Boolean));
+     if(!item.manual&&guesses.size===1)item.type=[...guesses][0];
+     resolveDetails(item);
+     item.status=item.pages.some(p=>p.text)?'done':'No readable text. Select the type manually.';
+   }catch(e){item.pages=[];item.details={};item.status='Could not read PDF details. Select the type manually.'}
+   finally{clearTimeout(timer);if(task)await task.destroy().catch(()=>{});drawQueue()}
+ }
+ }finally{reading=false;drawQueue()}
+}
+function selectItemType(item,type){item.type=type;item.manual=true;resolveDetails(item)}
+function previewText(item){
+ if(item.status==='waiting'||item.status==='reading')return item.status==='waiting'?'Waiting to read…':'Reading PDF…';
+ if(item.status!=='done')return item.status;
+ if(!item.type)return 'Select the transaction type to see extracted details.';
+ const pairs=Object.entries(item.details).map(([k,v])=>detailLabels[k]+' · '+v);
+ if(item.conflict)pairs.push('Conflicting fields — review PDF.');
+ return pairs.join('  |  ')||'No matching fields found.';
+}
+
+let pendingFiles=[];
+function clearQueue(){pendingFiles=[];$('files').value='';$('queue').replaceChildren();$('pending').hidden=true;$('batchType').value=''}
+function drawQueue(){
+ $('queue').replaceChildren();$('pending').hidden=!pendingFiles.length;$('submitFiles').disabled=pendingFiles.some(i=>i.status==='waiting'||i.status==='reading');
+ for(const item of pendingFiles){
+   const row=textEl('div','','file'),select=document.createElement('select');
+   typeMenu(select,'Select type');select.value=item.type;select.setAttribute('aria-label','Transaction type for '+item.file.name);
+   select.onchange=()=>{selectItemType(item,select.value);$('batchType').value='';drawQueue()};
+   const summary=textEl('div','','meta');summary.append(textEl('strong',item.file.name),document.createElement('br'),textEl('small',previewText(item)));row.append(summary,select,button('Remove',async()=>{pendingFiles=pendingFiles.filter(i=>i!==item);drawQueue()}));$('queue').append(row);
+ }
+}
+typeMenu($('filterType'),'All types');$('filterType').add(new Option('Unclassified','Unclassified'));
+$('filterType').onchange=refilter;
+typeMenu($('batchType'),'Select type');$('batchType').onchange=()=>{for(const item of pendingFiles)selectItemType(item,$('batchType').value);drawQueue()};
+function queuePdf(file,recognizedType=''){
+ if(!(file instanceof File))throw Error('Choose a PDF file.');
+ pendingFiles.push({file,pages:[],details:{},status:'waiting',manual:!!recognizedType,type:transactionTypes.includes(recognizedType)?recognizedType:''});
+}
+$('files').onchange=()=>{for(const file of $('files').files)queuePdf(file);$('files').value='';$('batchType').value='';drawQueue();readQueue().catch(showError)};
+on('cancelFiles',async()=>clearQueue());
+on('submitFiles',async()=>{
+ if(!pendingFiles.length)return;
+ if(pendingFiles.some(i=>['waiting','reading'].includes(i.status)))throw Error('PDF reading is in progress.');
+ pendingFiles.forEach(item=>validType(item.type));
+ const failures=[],errors=[],batch=pendingFiles.slice();
+ $('pending').inert=true;
+ try{
+   for(const [i,item] of batch.entries()){
+     const f=item.file;
+     try{
+       notice('Uploading '+(i+1)+' of '+batch.length+' · '+f.name);
+       if(f.size>3145728)throw Error('Maximum size is 3 MB.');
+       if(await f.slice(0,5).text()!=='%PDF-')throw Error('File is not a PDF.');
+       const created=await drive('upload',{name:f.name,file:f,transactionType:item.type,details:item.details});mergeChanged(created);
+     }catch(e){failures.push(item);errors.push(f.name+' — '+e.message)}
+   }
+   pendingFiles=failures;$('batchType').value='';drawQueue();
+
+   notice((batch.length-failures.length)+' uploaded.'+(errors.length?'\n'+errors.join('\n'):''),!!errors.length);
+ }finally{$('pending').inert=false}
+});
+const permissionNames={create:'Upload',read:'View & download',update:'Rename & change type',delete:'Delete'};
+for(const [key,label] of Object.entries(permissionNames)){
+ const input=document.createElement('input');input.type='checkbox';input.id='perm-'+key;
+ const l=document.createElement('label');l.append(input,' '+label);$('permissions').append(l);
+}
+let dealers=[];
+function dealerCode(id){return dealers.find(d=>d.id===id)?.name||''}
+function editMember(m={email:'',active:true,rights:{read:true}}){
+ $('member').value=m.email;$('active').checked=m.active;$('code').value=dealerCode(m.dealerId);
+ for(const key in permissionNames)$('perm-'+key).checked=m.rights?.[key]===true;
+}
+async function dealerView(id){
+ clearQueue();resetList();
+ state.session.folder=dealers.find(d=>d.id===id)||null;folderUI();render();
+ if(state.session.folder)await loadDocs();
+}
+async function reloadAdmin(preferred){
+ const root=state.session.root;
+ dealers=root?await ownerDrive('dealers'):[];
+ const id=preferred||state.session.folder?.id||dealers[0]?.id;
+ $('dealerList').replaceChildren(...dealers.map(d=>new Option(d.name,d.name)));
+ $('dealerSelect').replaceChildren(...dealers.map(d=>new Option(d.name,d.id)));
+ $('renameSource').replaceChildren(...dealers.map(d=>new Option(d.name,d.id)));
+ $('dealerSelect').value=id||'';
+ $('commonUrl').value=root?'https://drive.google.com/drive/folders/'+root.id:'';
+ await Promise.all([loadMembers(),dealerView($('dealerSelect').value)]);
+}
+$('dealerSelect').onchange=()=>run(()=>dealerView($('dealerSelect').value));
+on('saveCommon',async()=>{
+ const id=folderId($('commonUrl').value.trim());
+ if(state.session.root&&id!==state.session.root.id&&!confirm('Switch main folder? Existing PDFs stay in the previous folder.'))return;
+ state.session.root=await ownerDrive('saveRoot',{id});
+ await reloadAdmin();notice('Main folder saved.');
+});
+on('renameDealer',async()=>{
+ const id=$('renameSource').value,code=$('newCode').value.trim().toUpperCase();
+ if(!id||!code)throw Error('Select a dealer and enter the new code.');
+ if(!confirm('Rename '+dealerCode(id)+' to '+code+' for all users of this dealer and its Drive folder?'))return;
+ await ownerDrive('renameDealer',{id,code});
+ $('newCode').value='';await reloadAdmin(id);editMember();notice('Dealer code and Drive folder renamed.');
+});
+async function loadMembers(){
+ state.members=Object.values(await database('members')||{});$('members').replaceChildren();
+ for(const m of state.members.sort((a,b)=>a.email.localeCompare(b.email))){
+   const rights=Object.keys(permissionNames).filter(k=>m.rights?.[k]).map(k=>permissionNames[k]).join(', ');
+   const row=textEl('div','','file');
+   row.append(textEl('span',m.email+' · '+(dealerCode(m.dealerId)||'Dealer required')+' · '+(m.active?'Active':'Inactive')+' · '+(rights||'No permissions'),'meta'),button('Edit',async()=>{editMember(m);$('member').focus()}));$('members').append(row);
+ }
+}
+on('clear',async()=>editMember());editMember();
+form('memberForm',async()=>{
+ const email=$('member').value.trim().toLowerCase(),active=$('active').checked;
+ const rights=Object.fromEntries(Object.keys(permissionNames).map(k=>[k,$('perm-'+k).checked]));
+ if(!rights.read&&(rights.update||rights.delete))throw Error('Enable View & download to rename or delete listed PDFs.');
+ const existing=state.members.find(m=>m.email===email);
+ let dealerId=existing?.dealerId||'';
+ if(active||$('code').value.trim()){
+   const d=await ownerDrive('ensureDealer',{code:$('code').value});dealerId=d.id;
+ }
+ await database('members/'+await memberKey(email),{email,active,dealerId,rights});
+ await reloadAdmin(dealerId);notice('Dealer and permissions saved.');
+});
+async function boot(){if(!Object.values(APP_CONFIG.firebase).every(Boolean)||!APP_CONFIG.adminDriveScriptURL){$('setup').hidden=false;$('setup').open=true;notice('Setup required · Add your Firebase settings and Apps Script URL to enable sign-in.');return}const base='https://www.gstatic.com/firebasejs/11.10.0/';const [app,authModule]=await Promise.all(['firebase-app.js','firebase-auth.js'].map(p=>import(base+p)));fb=authModule;const instance=app.initializeApp(APP_CONFIG.firebase);auth=fb.getAuth(instance);fb.onAuthStateChanged(auth,sessionChanged)}
+boot().catch(showError);
+</script></body></html>
